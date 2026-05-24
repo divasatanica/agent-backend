@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": ["Skill(update-config)", "Skill(update-config:*)"]
+  },
+  "sandbox": {
+    "network": {
+      "allowedDomains": ["registry.npmjs.org", "cdn.npmmirror.com"]
+    }
+  }
+}
