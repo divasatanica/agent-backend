@@ -36,7 +36,7 @@ Rebuild the image and replace the running container in one step:
 npm run docker:deploy
 ```
 
-This is the recommended update command after code changes. It will rebuild the image, stop and replace the old container, and keep mounted `/data` contents intact.
+This is the recommended update command after code changes. It will rebuild the image, stop and replace the old container, keep mounted `/data` contents intact, and then remove dangling Docker images left behind by the rebuild.
 
 Before running `docker:run` or `docker:deploy`, make sure the host data directory exists and is shared with Docker Desktop:
 
@@ -59,5 +59,6 @@ Useful commands:
 
 ```bash
 npm run docker:down
+npm run docker:cleanup
 docker compose logs -f
 ```

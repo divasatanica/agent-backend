@@ -13,7 +13,8 @@
     "client": "npm run dev -w client",
     "docker:build": "sh ./scripts/docker-build.sh",
     "docker:run": "docker compose up -d",
-    "docker:deploy": "docker compose up -d --build --force-recreate",
+    "docker:cleanup": "sh ./scripts/docker-cleanup.sh",
+    "docker:deploy": "sh ./scripts/docker-deploy.sh",
     "docker:down": "docker compose down"
   },
   "devDependencies": {
