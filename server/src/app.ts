@@ -25,7 +25,7 @@ export function createApp() {
     const clientDist = resolve(__dirname, '../../client/dist');
     app.use(express.static(clientDist));
     // SPA fallback: all non-API routes serve index.html
-    app.get('*', (_req, res) => {
+    app.get('/{*path}', (_req, res) => {
       res.sendFile(resolve(clientDist, 'index.html'));
     });
   }

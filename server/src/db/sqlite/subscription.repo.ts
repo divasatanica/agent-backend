@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { Database, type SQLQueryBindings } from 'bun:sqlite';
 import { ISubscriptionRepository } from '../interfaces';
 import {
   Subscription,
@@ -7,9 +7,9 @@ import {
 } from '../../types';
 
 export class SqliteSubscriptionRepository implements ISubscriptionRepository {
-  private db: Database.Database;
+  private db: Database;
 
-  constructor(db: Database.Database) {
+  constructor(db: Database) {
     this.db = db;
   }
 
@@ -18,7 +18,7 @@ export class SqliteSubscriptionRepository implements ISubscriptionRepository {
     subscription_type?: string;
   }): Promise<Subscription[]> {
     let sql = 'SELECT * FROM subscriptions WHERE 1=1';
-    const params: unknown[] = [];
+    const params: SQLQueryBindings[] = [];
 
     if (filters?.category) {
       sql += ' AND category = ?';
@@ -30,18 +30,18 @@ export class SqliteSubscriptionRepository implements ISubscriptionRepository {
     }
 
     sql += ' ORDER BY created_at DESC';
-    const stmt = this.db.prepare(sql);
+    const stmt = this.db.query(sql);
     return stmt.all(...params) as Subscription[];
   }
 
   async getById(id: number): Promise<Subscription | null> {
-    const stmt = this.db.prepare('SELECT * FROM subscriptions WHERE id = ?');
+    const stmt = this.db.query('SELECT * FROM subscriptions WHERE id = ?');
     const row = stmt.get(id) as Subscription | undefined;
     return row ?? null;
   }
 
   async create(input: CreateSubscriptionInput): Promise<Subscription> {
-    const stmt = this.db.prepare(
+    const stmt = this.db.query(
       'INSERT INTO subscriptions (url, title, subscription_type, category) VALUES (?, ?, ?, ?)',
     );
     const result = stmt.run(
@@ -51,8 +51,13 @@ export class SqliteSubscriptionRepository implements ISubscriptionRepository {
       input.category ?? 'General',
     );
     const created = this.db
-      .prepare('SELECT * FROM subscriptions WHERE id = ?')
-      .get(result.lastInsertRowid) as Subscription;
+      .query('SELECT * FROM subscriptions WHERE id = ?')
+      .get(Number(result.lastInsertRowid)) as Subscription | undefined;
+
+    if (!created) {
+      throw new Error('Failed to load created subscription');
+    }
+
     return created;
   }
 
@@ -69,7 +74,7 @@ export class SqliteSubscriptionRepository implements ISubscriptionRepository {
       input.subscription_type ?? existing.subscription_type;
     const category = input.category ?? existing.category;
 
-    const stmt = this.db.prepare(
+    const stmt = this.db.query(
       'UPDATE subscriptions SET url = ?, title = ?, subscription_type = ?, category = ? WHERE id = ?',
     );
     stmt.run(url, title, subscription_type, category, id);
@@ -78,7 +83,7 @@ export class SqliteSubscriptionRepository implements ISubscriptionRepository {
   }
 
   async delete(id: number): Promise<boolean> {
-    const stmt = this.db.prepare('DELETE FROM subscriptions WHERE id = ?');
+    const stmt = this.db.query('DELETE FROM subscriptions WHERE id = ?');
     const result = stmt.run(id);
     return result.changes > 0;
   }
@@ -87,7 +92,7 @@ export class SqliteSubscriptionRepository implements ISubscriptionRepository {
     const existing = await this.getById(id);
     if (!existing) return null;
 
-    const stmt = this.db.prepare(
+    const stmt = this.db.query(
       'UPDATE subscriptions SET last_fetched = ? WHERE id = ?',
     );
     stmt.run(new Date().toISOString(), id);

@@ -1,6 +1,6 @@
-import Database from 'better-sqlite3';
+import { Database } from 'bun:sqlite';
 
-export function runMigrations(db: Database.Database): void {
+export function runMigrations(db: Database): void {
   // Ensure the subscriptions table exists (idempotent)
   db.exec(`
     CREATE TABLE IF NOT EXISTS subscriptions (
@@ -15,7 +15,7 @@ export function runMigrations(db: Database.Database): void {
 
   // Fix: add subscription_type column if missing
   // my-tg-agent's DDL omits this but addSubscription() writes to it
-  const cols = db.pragma('table_info(subscriptions)') as Array<{
+  const cols = db.query('PRAGMA table_info(subscriptions)').all() as Array<{
     cid: number;
     name: string;
     type: string;

@@ -5,13 +5,19 @@
 Install dependencies once:
 
 ```bash
-npm ci
+bun install
 ```
 
-Build both applications from the project root:
+Build the client and type-check the server from the project root:
 
 ```bash
-npm run build
+bun run build
+```
+
+Run the backend directly from TypeScript with Bun:
+
+```bash
+bun run start
 ```
 
 ## Docker
@@ -22,7 +28,7 @@ Project-level Docker packaging script:
 npm run docker:build
 ```
 
-This script runs the full client + server build first, then builds the image.
+This script builds the client inside Docker and starts the server with Bun directly from `server/src/index.ts`, so there is no server-side TypeScript compile step.
 
 Run the container with the required host port mapping and data volume:
 
