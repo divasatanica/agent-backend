@@ -5,10 +5,16 @@
   "workspaces": ["server", "client"],
   "scripts": {
     "dev": "concurrently -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
-    "build": "npm run build -w client && npm run build -w server",
+    "build:client": "npm run build -w client",
+    "build:server": "npm run build -w server",
+    "build": "npm run build:client && npm run build:server",
     "start": "npm start -w server",
     "server": "npm run dev -w server",
-    "client": "npm run dev -w client"
+    "client": "npm run dev -w client",
+    "docker:build": "sh ./scripts/docker-build.sh",
+    "docker:run": "docker compose up -d",
+    "docker:deploy": "docker compose up -d --build --force-recreate",
+    "docker:down": "docker compose down"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

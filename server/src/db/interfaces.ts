@@ -2,7 +2,7 @@ import {
   Subscription,
   CreateSubscriptionInput,
   UpdateSubscriptionInput,
-} from '../../types';
+} from '../types';
 
 export interface ISubscriptionRepository {
   getAll(filters?: {

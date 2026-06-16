@@ -1,0 +1,16 @@
+services:
+  app:
+    image: agent-backend:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      SQLITE_DB_PATH: /data/tg-bot.db
+      RSSHUB_DOMAIN: ${RSSHUB_DOMAIN:-http://localhost:1200}
+    ports:
+      - "${HOST_PORT:-3001}:3001"
+    volumes:
+      - ${HOST_DATA_DIR:-/Users/coma/mac-server/data}:/data
+    restart: unless-stopped

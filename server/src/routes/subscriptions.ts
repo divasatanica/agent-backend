@@ -1,8 +1,30 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { getSubscriptionRepo } from '../db';
 import { RSSHUB_DOMAIN } from '../config';
+import {
+  CreateSubscriptionInput,
+  Subscription,
+  UpdateSubscriptionInput,
+} from '../types';
 
 const router = Router();
+type SubscriptionType = CreateSubscriptionInput['subscription_type'];
+type SubscriptionWithResolvedUrl = Subscription & { resolved_url: string };
+
+function parseRouteId(value: string | string[] | undefined): number | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+
+  if (!raw) {
+    return null;
+  }
+
+  const id = Number.parseInt(raw, 10);
+  return Number.isNaN(id) ? null : id;
+}
+
+function isSubscriptionType(value: unknown): value is SubscriptionType {
+  return value === 'rsshub' || value === 'raw';
+}
 
 function resolveUrl(sub: { url: string; subscription_type: string }): string {
   if (sub.subscription_type === 'rsshub') {
@@ -11,7 +33,7 @@ function resolveUrl(sub: { url: string; subscription_type: string }): string {
   return sub.url;
 }
 
-function addResolvedUrl(sub: any) {
+function addResolvedUrl(sub: Subscription): SubscriptionWithResolvedUrl {
   return { ...sub, resolved_url: resolveUrl(sub) };
 }
 
@@ -33,8 +55,8 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 // GET /api/subscriptions/:id
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    if (isNaN(id)) {
+    const id = parseRouteId(req.params.id);
+    if (id === null) {
       res.status(400).json({ error: 'Invalid id' });
       return;
     }
@@ -62,7 +84,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
       return;
     }
 
-    if (!['rsshub', 'raw'].includes(subscription_type)) {
+    if (!isSubscriptionType(subscription_type)) {
       res
         .status(400)
         .json({ error: 'subscription_type must be "rsshub" or "raw"' });
@@ -75,7 +97,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
       title,
       subscription_type,
       category,
-    });
+    } satisfies CreateSubscriptionInput);
     res.status(201).json(addResolvedUrl(sub));
   } catch (err: any) {
     if (err.message?.includes('UNIQUE constraint failed')) {
@@ -89,8 +111,8 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
 // PUT /api/subscriptions/:id
 router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    if (isNaN(id)) {
+    const id = parseRouteId(req.params.id);
+    if (id === null) {
       res.status(400).json({ error: 'Invalid id' });
       return;
     }
@@ -98,8 +120,8 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
     const { url, title, subscription_type, category } = req.body;
 
     if (
-      subscription_type &&
-      !['rsshub', 'raw'].includes(subscription_type)
+      subscription_type !== undefined &&
+      !isSubscriptionType(subscription_type)
     ) {
       res
         .status(400)
@@ -113,7 +135,7 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
       title,
       subscription_type,
       category,
-    });
+    } satisfies UpdateSubscriptionInput);
 
     if (!sub) {
       res.status(404).json({ error: 'Subscription not found' });
@@ -135,8 +157,8 @@ router.delete(
   '/:id',
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = parseInt(req.params.id, 10);
-      if (isNaN(id)) {
+      const id = parseRouteId(req.params.id);
+      if (id === null) {
         res.status(400).json({ error: 'Invalid id' });
         return;
       }
@@ -161,8 +183,8 @@ router.post(
   '/:id/fetch',
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = parseInt(req.params.id, 10);
-      if (isNaN(id)) {
+      const id = parseRouteId(req.params.id);
+      if (id === null) {
         res.status(400).json({ error: 'Invalid id' });
         return;
       }
